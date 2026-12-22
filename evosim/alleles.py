@@ -177,3 +177,32 @@ def apply_selection(frequencies, selection_coefficients):
     updated = weighted_frequencies / mean_fitness
 
     return validate_frequencies(updated)
+def make_frequency_change(selection_coefficients,
+                          forward_rates,
+                          reverse_rates,
+                          start_times=None):
+    """Create a callback for the Wright-Fisher simulation engine.
+
+    Apply selection followed by mutation before random sampling.
+    """
+
+    def change_frequencies(frequencies, generation, population):
+
+        # Apply natural selection.
+        selected = apply_selection(
+            frequencies,
+            selection_coefficients
+        )
+
+        # Apply mutation during reproduction.
+        mutated = apply_mutation(
+            selected,
+            forward_rates,
+            reverse_rates,
+            generation=generation - 1,
+            start_times=start_times
+        )
+
+        return mutated
+
+    return change_frequencies
