@@ -133,3 +133,47 @@ def apply_mutation(frequencies, forward_rates, reverse_rates,
     updated[1:] = variants * (1 - reverse) + forward_mutation
 
     return validate_frequencies(updated)
+def apply_selection(frequencies, selection_coefficients):
+    """Apply allele-specific natural selection.
+
+    Relative fitness is calculated as 1 + s.
+    The wild type has a selection coefficient of zero.
+    Coefficients are provided for non-wild-type alleles only.
+    """
+
+    frequencies = validate_frequencies(frequencies)
+
+    coefficients = np.asarray(selection_coefficients, dtype=float)
+
+    num_variants = len(frequencies) - 1
+
+    # Each variant must have one selection coefficient.
+    if coefficients.shape != (num_variants,):
+        raise ValueError("Provide one selection coefficient per variant")
+
+    if not np.all(np.isfinite(coefficients)):
+        raise ValueError("Selection coefficients must be finite")
+
+    # Relative fitness cannot be negative.
+    if np.any(coefficients < -1):
+        raise ValueError("Selection coefficients cannot be below -1")
+
+    # Wild type has a selection coefficient of zero.
+    coefficients = np.insert(coefficients, 0, 0.0)
+
+    # Calculate relative fitness.
+    fitness = 1.0 + coefficients
+
+    # Weight each allele by its relative fitness.
+    weighted_frequencies = frequencies * fitness
+
+    # Calculate mean population fitness.
+    mean_fitness = weighted_frequencies.sum()
+
+    if mean_fitness <= 0:
+        raise ValueError("Mean population fitness must be positive")
+
+    # Normalize to obtain valid sampling probabilities.
+    updated = weighted_frequencies / mean_fitness
+
+    return validate_frequencies(updated)
