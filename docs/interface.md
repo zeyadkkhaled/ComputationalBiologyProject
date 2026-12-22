@@ -12,9 +12,19 @@ Code: `evosim/cli.py` (commands), `evosim/model.py` (joins the modules),
 3. Runs the simulation ([simulation.md](simulation.md)).
 4. Saves the tables and plots, and prints the outcomes.
 
-`run_model` in `evosim/model.py` also takes the optional function
-`change_frequencies(frequencies, generation, population)` and passes it to the
-simulation. Mutation and selection connect there.
+## Order inside one generation
+
+For every population, in every generation after 0:
+
+1. The parents are mixed: migration, pulses, splits and mergers.
+2. New alleles are introduced, if it is their generation.
+3. Mutation.
+4. Selection.
+5. Genetic drift: N individuals are drawn at random.
+
+Steps 2 to 4 use the functions of `evosim/alleles.py`. `build_change_frequencies`
+in `evosim/model.py` joins them into the one function that `simulate` calls
+before drawing. The order is a choice made by this simulator.
 
 ## Equations
 
@@ -67,3 +77,23 @@ Saved results.csv, outcomes.csv, by_allele.png and by_replicate.png in drift
 
 In the plot, single replicates move all the way to 0 or 1, but their mean stays
 close to the starting frequency.
+
+## Worked example: check selection against theory
+
+With selection coefficient `s`, an allele with frequency `p` is weighted by
+`1 + s` and the wild type by 1. Dividing by the total weight gives
+
+    p' = p (1 + s) / (1 + p s)
+
+With two alleles, the ratio `p / (1 - p)` is therefore multiplied by `1 + s` in
+every generation. After `g` generations, without drift:
+
+    p(g) / (1 - p(g)) = (1 + s)^g * p(0) / (1 - p(0))
+
+In a very large population drift is tiny, so the simulator should follow this:
+
+    evosim run --size 1000000 --generations 50 --alleles A=0.9,a=0.1 --selection a:0.05 --replicates 1 --seed 1 --output large
+
+- Theory: `1.05^50 * 0.1 / 0.9 = 1.274`, so `p(50) = 1.274 / 2.274 = 0.560`.
+- Simulation: the last row of `large/results.csv` gives 0.559. The small difference
+  is the drift that remains.

@@ -1,8 +1,8 @@
 # Evolutionary Simulator
 
 Simulates how the frequencies of alleles change over generations, by genetic
-drift (Wright-Fisher model), in populations that change size, split, merge and
-exchange migrants. Populations are described in standard
+drift (Wright-Fisher model), mutation and natural selection, in populations that
+change size, split, merge and exchange migrants. Populations are described in standard
 [Demes](https://popsim-consortium.github.io/demes-spec-docs/main/introduction.html)
 files. The program saves a table of results, reports which alleles were fixed
 or lost, and draws plots.
@@ -70,6 +70,21 @@ The example files are in the repository, so download it first:
 The ancestor splits into B and C after generation 0. They drift apart, then
 merge into D after generation 150.
 
+## Add mutation, selection and new alleles
+
+    evosim run --demes examples/split_merge.yaml --alleles A=0.9,a=0.1 --introduce b:B:50:0.1 --mutation a:1e-4:1e-5 --selection a:-0.02 --selection b:0.05 --seed 7 --output selection
+
+- `A` is the wild type, because it is the first allele.
+- `b` appears in population B in generation 50, in 10% of the individuals.
+- `A` mutates to `a` with probability 0.0001 per generation, and `a` back to `A`
+  with probability 0.00001.
+- `a` is deleterious (-0.02) and `b` is beneficial (0.05).
+
+![A deleterious allele, and a beneficial allele introduced in B](docs/images/selection.png)
+
+`b` rises in B from generation 50, never appears in C, and reaches D when B and C
+merge. `a` tends to disappear.
+
 ## Options of `evosim run`
 
 | Option | Meaning |
@@ -78,9 +93,15 @@ merge into D after generation 150.
 | `--demes FILE` | read the populations from a Demes file; use this or `--size` |
 | `--generations G` | generations to simulate; required with `--size` and for Demes files without events, otherwise the file decides |
 | `--alleles A=0.5,a=0.5` | two or more alleles with their frequencies in generation 0; they must add up to 1. The first one is the wild type |
+| `--introduce ALLELE:POPULATION:GENERATION:FREQUENCY` | a new allele that appears later, in one population, and replaces that part of the wild type. The generation is 1 or later |
+| `--mutation ALLELE:FORWARD:REVERSE` | mutation probabilities per generation, from wild type to ALLELE and back |
+| `--selection ALLELE:COEFFICIENT` | selection against the wild type: above 0 beneficial, 0 neutral, below 0 deleterious, at least -1 |
 | `--replicates R` | independent repeats, default 10 |
 | `--seed S` | same seed and numpy version, same results; if you leave it out, a random seed is chosen and printed |
 | `--output FOLDER` | where to save, default `results` |
+
+`--introduce`, `--mutation` and `--selection` can be repeated, once per allele.
+An introduced allele cannot appear by mutation before its generation.
 
 With a Demes file, all populations that exist in generation 0 start with the
 same frequencies.

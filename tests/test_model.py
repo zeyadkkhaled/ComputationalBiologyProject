@@ -30,10 +30,10 @@ def test_mutation_waits_for_the_introduction():
 
 
 def test_selection_follows_theory_in_a_large_population():
-    rows = run_model(*fixed_demography(1_000_000, 100), {"A": 0.99, "a": 0.01}, 1, 1,
+    rows = run_model(*fixed_demography(1_000_000, 50), {"A": 0.9, "a": 0.1}, 1, 1,
                      selection={"a": 0.05})
-    odds = 0.01 / 0.99 * 1.05 ** 100  # each generation multiplies p / (1 - p) by 1 + s
-    assert frequency(rows, "a", "pop", 100)[0] == pytest.approx(odds / (1 + odds), abs=0.02)
+    odds = 0.1 / 0.9 * 1.05 ** 50  # each generation multiplies p / (1 - p) by 1 + s
+    assert frequency(rows, "a", "pop", 50)[0] == pytest.approx(odds / (1 + odds), abs=0.02)
 
 
 def test_mutation_reaches_its_balance():
