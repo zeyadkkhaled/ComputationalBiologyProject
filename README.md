@@ -49,8 +49,13 @@ It prints how many replicates ended with each allele fixed (frequency 1), lost
 | `by_allele.png` | one panel per population and allele, one line per replicate, with their mean |
 | `by_replicate.png` | one panel per population and replicate (first 4), one line per allele |
 
-Running the same command again gives the same `results.csv`. A new run replaces
-the files in the folder, so use `--output` to keep several runs.
+Running the same command again gives the same `results.csv`. On another computer
+it does too if both have the same version of numpy, which is printed with the
+results: other versions may draw different random numbers from the same seed. To
+install a certain version, use for example `pip install numpy==2.4.6`.
+
+A new run replaces the files in the folder, so use `--output` to keep several
+runs.
 
 ## Run with a Demes file
 
@@ -74,7 +79,7 @@ merge into D after generation 150.
 | `--generations G` | generations to simulate; required with `--size` and for Demes files without events, otherwise the file decides |
 | `--alleles A=0.5,a=0.5` | two or more alleles with their frequencies in generation 0; they must add up to 1. The first one is the wild type |
 | `--replicates R` | independent repeats, default 10 |
-| `--seed S` | same seed, same results; if you leave it out, a random seed is chosen and printed |
+| `--seed S` | same seed and numpy version, same results; if you leave it out, a random seed is chosen and printed |
 | `--output FOLDER` | where to save, default `results` |
 
 With a Demes file, all populations that exist in generation 0 start with the

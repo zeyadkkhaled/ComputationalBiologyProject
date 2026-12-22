@@ -8,6 +8,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import numpy as np
+
 from evosim.model import demes_demography, fixed_demography, run_model
 from evosim.plots import allele_colours, plot_by_allele, plot_by_replicate, select
 from evosim.simulation import outcomes, save_csv
@@ -85,8 +87,8 @@ def build_parser():
     run.add_argument("--replicates", type=positive_int, default=10, metavar="R",
                      help="independent runs (default: 10)")
     run.add_argument("--seed", type=seed_number, metavar="S",
-                     help="the same seed gives the same results (default: a random one, "
-                          "which is printed)")
+                     help="the same seed gives the same results with the same numpy version "
+                          "(default: a random seed, which is printed)")
     run.add_argument("--output", type=Path, default=Path("results"), metavar="FOLDER",
                      help="folder for the results (default: results)")
     run.set_defaults(function=run_command)
@@ -142,6 +144,7 @@ def run_command(args):
     plot_by_replicate(rows).savefig(args.output / "by_replicate.png", dpi=150)
 
     print(f"Simulated {len(sizes) - 1} generations, {args.replicates} replicates, seed {seed}")
+    print(f"numpy version {np.__version__}")  # the same seed needs the same version
     print_outcomes(results, len(sizes) - 1)
     print(f"\nSaved results.csv, outcomes.csv, by_allele.png and by_replicate.png "
           f"in {args.output}")

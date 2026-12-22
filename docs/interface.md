@@ -44,10 +44,11 @@ and about 95% of the time the measured value is within 2 SE of `p(0)`.
 
     evosim run --size 100 --generations 500 --alleles A=0.8,a=0.2 --replicates 200 --seed 42 --output drift
 
-Output:
+Output (other numpy versions may give slightly different counts):
 
 ```
 Simulated 500 generations, 200 replicates, seed 42
+numpy version 2.5.5
 
 Outcomes at generation 500 (number of replicates)
 population  allele  fixed  lost  segregating
