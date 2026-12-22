@@ -1,7 +1,6 @@
 """Join the modules: turn the user's settings into one simulation run."""
 
-from evosim.alleles import (apply_mutation, apply_selection, introduce_allele,
-                            validate_frequencies)
+from evosim.alleles import introduce_allele, make_frequency_change, validate_frequencies
 from evosim.demography import load_demography, parent_proportions, population_sizes
 from evosim.simulation import simulate
 
@@ -71,12 +70,11 @@ def build_change_frequencies(alleles, introductions, mutations, selection):
     forward = [mutations.get(a, (0, 0))[0] for a in variants]
     reverse = [mutations.get(a, (0, 0))[1] for a in variants]
     coefficients = [selection.get(a, 0) for a in variants]
-    # an introduced allele cannot appear by mutation before its generation
+    # an introduced allele cannot appear by mutation before it is introduced
     first = [introductions[a][1] if a in introductions else 0 for a in variants]
-    # try the rates and coefficients once, so that bad ones stop the program now
-    only_wild_type = [1.0] + [0.0] * len(variants)
-    apply_mutation(only_wild_type, forward, reverse)
-    apply_selection(only_wild_type, coefficients)
+    select_and_mutate = make_frequency_change(coefficients, forward, reverse, first)
+    # try it once, so that bad rates or coefficients stop the program now
+    select_and_mutate([1.0] + [0.0] * len(variants), 1, None)
 
     def change_frequencies(frequencies, generation, population):
         # mixing parents can give 1.0000000000000002, which is not a valid frequency
@@ -92,10 +90,8 @@ def build_change_frequencies(alleles, introductions, mutations, selection):
                 except ValueError as error:
                     raise ValueError(f"cannot introduce {allele!r} in generation "
                                      f"{generation}: {error}") from error
-        # 2. mutation
-        frequencies = apply_mutation(frequencies, forward, reverse, generation, first)
-        # 3. selection
-        return apply_selection(frequencies, coefficients)
+        # 2. selection, then mutation
+        return select_and_mutate(frequencies, generation, population)
 
     return change_frequencies
 
