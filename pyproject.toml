@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "evosim"
 version = "0.1.0"
-description = "Evolutionary simulator: allele frequencies under drift, demography and migration"
+description = "Evolutionary simulator: allele frequencies under drift, demography, migration, mutation and selection"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [

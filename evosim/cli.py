@@ -69,6 +69,43 @@ def allele_list(text):
     return result
 
 
+def split_setting(text, form):
+    """Split "b:B:50:0.1" at the colons and check that it has the right form."""
+    parts = [part.strip() for part in text.split(":")]
+    if len(parts) != len(form.split(":")) or not all(parts):
+        raise argparse.ArgumentTypeError(f"{text!r} should look like {form}")
+    return parts
+
+
+def introduction(text):
+    """Read "b:B:50:0.1" into ("b", ("B", 50, 0.1))."""
+    allele, population, generation, frequency = split_setting(
+        text, "ALLELE:POPULATION:GENERATION:FREQUENCY")
+    if "=" in allele or "," in allele:
+        raise argparse.ArgumentTypeError(f"{allele!r} is not a valid allele name")
+    return allele, (population, positive_int(generation), number(frequency))
+
+
+def mutation(text):
+    """Read "a:0.001:0.0001" into ("a", (0.001, 0.0001))."""
+    allele, forward, reverse = split_setting(text, "ALLELE:FORWARD:REVERSE")
+    return allele, (number(forward), number(reverse))
+
+
+def selection(text):
+    """Read "a:0.05" into ("a", 0.05)."""
+    allele, coefficient = split_setting(text, "ALLELE:COEFFICIENT")
+    return allele, number(coefficient)
+
+
+def by_allele(pairs, option):
+    """Turn repeated options into {allele: values}; each allele at most once."""
+    result = dict(pairs)
+    if len(result) < len(pairs):
+        raise ValueError(f"{option} is given twice for the same allele")
+    return result
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="evosim", description="Simulate how allele frequencies change over generations.")
@@ -84,6 +121,18 @@ def build_parser():
     run.add_argument("--alleles", type=allele_list, required=True, metavar="A=0.5,a=0.5",
                      help="alleles and their frequencies in generation 0; the first allele "
                           "is the wild type")
+    run.add_argument("--introduce", type=introduction, action="append", default=[],
+                     metavar="ALLELE:POPULATION:GENERATION:FREQUENCY",
+                     help="add a new allele later, in one population; it replaces part of the "
+                          "wild type (can be repeated)")
+    run.add_argument("--mutation", type=mutation, action="append", default=[],
+                     metavar="ALLELE:FORWARD:REVERSE",
+                     help="mutation rates per generation: forward is wild type to ALLELE, "
+                          "reverse is ALLELE to wild type (can be repeated)")
+    run.add_argument("--selection", type=selection, action="append", default=[],
+                     metavar="ALLELE:COEFFICIENT",
+                     help="selection against the wild type: above 0 is beneficial, 0 neutral, "
+                          "below 0 deleterious (can be repeated)")
     run.add_argument("--replicates", type=positive_int, default=10, metavar="R",
                      help="independent runs (default: 10)")
     run.add_argument("--seed", type=seed_number, metavar="S",
@@ -131,11 +180,19 @@ def run_command(args):
     else:
         sizes, parents = demes_demography(args.demes, args.generations)
 
+    introductions = by_allele(args.introduce, "--introduce")
+    mutations = by_allele(args.mutation, "--mutation")
+    coefficients = by_allele(args.selection, "--selection")
+    # an introduced allele does not have to be in --alleles: it starts at 0
+    start = dict(args.alleles)
+    for allele in introductions:
+        start.setdefault(allele, 0.0)
     seed = args.seed if args.seed is not None else secrets.randbelow(2 ** 32)
 
     # make the folder first: a bad path should not waste a long simulation
     args.output.mkdir(parents=True, exist_ok=True)
-    rows = run_model(sizes, parents, args.alleles, args.replicates, seed)
+    rows = run_model(sizes, parents, start, args.replicates, seed,
+                     introductions, mutations, coefficients)
     results = outcomes(rows)
 
     save_csv(rows, args.output / "results.csv")
