@@ -68,3 +68,68 @@ def introduce_allele(populations, generation, start_time,
     validate_frequencies(frequencies)
 
     return updated
+def apply_mutation(frequencies, forward_rates, reverse_rates,
+                   generation=None, start_times=None):
+    """Apply forward and reverse mutation to allele frequencies.
+
+    Index 0 represents the wild type.
+    Mutation rates are specified for non-wild-type alleles only.
+    Scheduled alleles cannot arise through mutation before their start time.
+    """
+
+    frequencies = validate_frequencies(frequencies)
+
+    forward = np.asarray(forward_rates, dtype=float)
+    reverse = np.asarray(reverse_rates, dtype=float)
+
+    num_variants = len(frequencies) - 1
+
+    # Check that each variant has a mutation probability.
+    if forward.shape != (num_variants,) or reverse.shape != (num_variants,):
+        raise ValueError("Provide one mutation rate per variant")
+
+    # Check mutation probabilities.
+    for rates in (forward, reverse):
+        if not np.all(np.isfinite(rates)):
+            raise ValueError("Mutation rates must be finite")
+
+        if np.any(rates < 0) or np.any(rates > 1):
+            raise ValueError("Mutation rates must be between 0 and 1")
+
+    if forward.sum() > 1:
+        raise ValueError("Total forward mutation probability exceeds 1")
+
+    # Prevent scheduled alleles from appearing too early.
+    if start_times is not None:
+        if not isinstance(generation, (int, np.integer)) or generation < 0:
+            raise ValueError("A valid generation is required")
+
+        starts = np.asarray(start_times)
+
+        if starts.shape != (num_variants,):
+            raise ValueError("Provide one start time per variant")
+
+        if not np.issubdtype(starts.dtype, np.integer) or np.any(starts < 0):
+            raise ValueError("Start times must be non-negative integers")
+
+        forward = np.where(generation >= starts, forward, 0.0)
+
+    wild_type = frequencies[0]
+    variants = frequencies[1:]
+
+    # Calculate mutation in both directions.
+    forward_mutation = wild_type * forward
+    reverse_mutation = variants * reverse
+
+    updated = np.empty_like(frequencies)
+
+    # Update wild-type frequency.
+    updated[0] = (
+        wild_type * (1 - forward.sum())
+        + reverse_mutation.sum()
+    )
+
+    # Update all variant frequencies simultaneously.
+    updated[1:] = variants * (1 - reverse) + forward_mutation
+
+    return validate_frequencies(updated)
