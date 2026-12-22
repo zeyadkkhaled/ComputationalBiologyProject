@@ -1,0 +1,23 @@
+description: Two populations with continuous migration and a one-off pulse.
+time_units: generations
+demes:
+  - name: ancestor
+    epochs:
+      - start_size: 1000
+        end_time: 100
+  - name: B
+    ancestors: [ancestor]
+    epochs:
+      - start_size: 600
+  - name: C
+    ancestors: [ancestor]
+    epochs:
+      - start_size: 400
+migrations:
+  - demes: [B, C]
+    rate: 0.01
+pulses:
+  - sources: [B]
+    dest: C
+    proportions: [0.2]
+    time: 30

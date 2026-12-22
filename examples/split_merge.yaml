@@ -1,0 +1,23 @@
+description: One population splits into two, which later merge.
+time_units: generations
+demes:
+  - name: ancestor
+    epochs:
+      - start_size: 1000
+        end_time: 200
+  - name: B
+    ancestors: [ancestor]
+    epochs:
+      - start_size: 500
+        end_time: 50
+  - name: C
+    ancestors: [ancestor]
+    epochs:
+      - start_size: 500
+        end_time: 50
+  - name: D
+    ancestors: [B, C]
+    proportions: [0.6, 0.4]
+    start_time: 50
+    epochs:
+      - start_size: 1000
