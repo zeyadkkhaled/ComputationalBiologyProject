@@ -101,7 +101,7 @@ merge. `a` tends to disappear.
 | `--output FOLDER` | where to save, default `results` |
 
 `--introduce`, `--mutation` and `--selection` can be repeated, once per allele.
-An introduced allele cannot appear by mutation before its generation.
+Mutation cannot create an introduced allele until the generation after it appears.
 
 With a Demes file, all populations that exist in generation 0 start with the
 same frequencies.

@@ -29,6 +29,13 @@ def test_mutation_waits_for_the_introduction():
     assert frequency(rows, "b", "pop", 20)[0] > 0.5
 
 
+def test_selection_comes_before_mutation():
+    rows = run_model(*fixed_demography(1_000_000, 1), {"A": 0.5, "a": 0.5}, 1, 1,
+                     mutations={"a": (0.0, 0.5)}, selection={"a": 1.0})
+    # selection gives 2/3, then half of it mutates back; the other order gives 0.4
+    assert frequency(rows, "a", "pop", 1)[0] == pytest.approx(1 / 3, abs=0.01)
+
+
 def test_selection_follows_theory_in_a_large_population():
     rows = run_model(*fixed_demography(1_000_000, 50), {"A": 0.9, "a": 0.1}, 1, 1,
                      selection={"a": 0.05})

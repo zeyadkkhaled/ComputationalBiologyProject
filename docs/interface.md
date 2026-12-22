@@ -18,11 +18,12 @@ For every population, in every generation after 0:
 
 1. The parents are mixed: migration, pulses, splits and mergers.
 2. New alleles are introduced, if it is their generation.
-3. Mutation.
-4. Selection.
+3. Selection.
+4. Mutation.
 5. Genetic drift: N individuals are drawn at random.
 
-Steps 2 to 4 use the functions of `evosim/alleles.py`. `build_change_frequencies`
+Steps 2 to 4 use the functions of `evosim/alleles.py`: `introduce_allele`, and
+`make_frequency_change` for selection followed by mutation. `build_change_frequencies`
 in `evosim/model.py` joins them into the one function that `simulate` calls
 before drawing. The order is a choice made by this simulator.
 
